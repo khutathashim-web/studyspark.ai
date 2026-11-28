@@ -60,4 +60,61 @@ let cards=JSON.parse(localStorage.getItem("ss_cards")||"[]");function renderCard
 async function extractPdf(){let file=document.getElementById("pdfFile").files[0],out=document.getElementById("pdfout");if(!file){out.textContent="Choose a PDF file first.";return}out.textContent="Loading PDF reader…";try{if(!window.pdfjsLib){await new Promise((resolve,reject)=>{let s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";let doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,parts=[];for(let n=1;n<=doc.numPages;n++){let page=await doc.getPage(n),content=await page.getTextContent();parts.push(content.items.map(i=>i.str).join(" "))}out.textContent=parts.join("\n\n");}catch(e){out.textContent="PDF extraction failed. Try a text-based PDF and check your connection."}}
 let missions=JSON.parse(localStorage.getItem("ss_missions")||"[false,false,false]");document.querySelectorAll(".mission").forEach((c,i)=>c.checked=!!missions[i]);let done=missions.filter(Boolean).length;document.getElementById("done").textContent=done+" / 3";document.getElementById("sparks").textContent=localStorage.getItem("ss_sparks")||0;refreshSaved();renderCards();
 </script>
+
+<!-- StudySpark AI account system -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://fcmzspfztejpanjzlplr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RGwrOT4N5l6Xy2hlZ977uw_UNyaDGRi";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const authBox = document.createElement("div");
+authBox.innerHTML = `
+<div style="position:fixed;bottom:20px;right:20px;z-index:9999;background:white;color:#17365d;padding:20px;border-radius:16px;box-shadow:0 4px 20px #0003;width:280px;font-family:Arial">
+<h2 style="color:#2563eb;margin-top:0">🦉 StudySpark Account</h2>
+<input id="authEmail" type="email" placeholder="Email" style="width:100%;padding:10px;margin:5px 0;box-sizing:border-box">
+<input id="authPassword" type="password" placeholder="Password" style="width:100%;padding:10px;margin:5px 0;box-sizing:border-box">
+<button id="signUpBtn" style="width:100%;padding:10px;background:#2563eb;color:white;border:0;border-radius:8px;margin:5px 0">Sign Up</button>
+<button id="signInBtn" style="width:100%;padding:10px;background:#17365d;color:white;border:0;border-radius:8px;margin:5px 0">Log In</button>
+<button id="resetBtn" style="width:100%;padding:10px;margin:5px 0">Forgot Password?</button>
+<button id="signOutBtn" style="width:100%;padding:10px;margin:5px 0">Log Out</button>
+<p id="authMessage" style="font-size:14px;word-break:break-word"></p>
+</div>`;
+document.body.appendChild(authBox);
+
+const email = document.getElementById("authEmail");
+const password = document.getElementById("authPassword");
+const message = document.getElementById("authMessage");
+
+document.getElementById("signUpBtn").onclick = async () => {
+  const {error} = await supabaseClient.auth.signUp({
+    email: email.value,
+    password: password.value
+  });
+  message.textContent = error ? error.message : "Signup successful! Check your email if confirmation is required.";
+};
+
+document.getElementById("signInBtn").onclick = async () => {
+  const {error} = await supabaseClient.auth.signInWithPassword({
+    email: email.value,
+    password: password.value
+  });
+  message.textContent = error ? error.message : "Welcome back! You're logged in.";
+};
+
+document.getElementById("resetBtn").onclick = async () => {
+  const {error} = await supabaseClient.auth.resetPasswordForEmail(email.value);
+  message.textContent = error ? error.message : "If the email exists, a reset link has been sent.";
+};
+
+document.getElementById("signOutBtn").onclick = async () => {
+  const {error} = await supabaseClient.auth.signOut();
+  message.textContent = error ? error.message : "You have logged out.";
+};
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  message.textContent = session ? "Logged in as " + session.user.email : "Not logged in";
+});
+</script>
+  
 </body></html>
